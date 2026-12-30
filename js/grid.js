@@ -179,7 +179,7 @@ class PianoRoll extends Grid {
     const k = this.hi - row, out = CHORDS[this.chord].map(i => ({ t, l: Math.max(this.minLen(), Math.min(this.lastL, this.limit() - t)), k: k + i, v: 0.8 })).filter(n => this.valid(n));
     this.items().push(...out); out.forEach(n => Player.preview(curCh(), n.k, 0.8, 0.25)); return out;
   }
-  edited() { Rack.render(); playlist.dirty = true; }
+  edited() { Rack.soon(); playlist.dirty = true; }
   seek(t) { setMode('pattern'); Player.seek(Math.min(t, this.limit() - STEP)); }
   playTick() { return patPos(); }
   setVel(x, y) {

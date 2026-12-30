@@ -7,6 +7,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
+<meta name="description" content="Make beats in your browser with a channel rack, full piano roll, playlist and mixer. Free, nothing to install.">
+<meta name="theme-color" content="#2a2b27">
+<meta property="og:title" content="Beat Maker">
+<meta property="og:description" content="Make beats in your browser with a channel rack, full piano roll, playlist and mixer.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://khoitran08.github.io/beat-maker/">
+<meta property="og:image" content="https://khoitran08.github.io/beat-maker/icons/preview.png">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 <nav id="mobnav" aria-label="Views"></nav>
@@ -37,7 +45,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="pop" role="menu" hidden></div>
 <dialog id="dlg"></dialog>
-<input id="f-project" type="file" accept=".json,application/json" hidden>
+<input id="f-project" type="file" accept=".json,application/json,.mid,.midi,audio/midi" hidden>
 <input id="f-sample" type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aif,.aiff" multiple hidden>
 <script src="js/sounds.js"></script>
 <script src="js/project.js"></script>
@@ -46,6 +54,7 @@
 <script src="js/widgets.js"></script>
 <script src="js/grid.js"></script>
 <script src="js/views.js"></script>
+<script src="js/extras.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

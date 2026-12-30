@@ -12,7 +12,7 @@ function commit() { Player.sync(); if (History.commit()) autosave(); $('undo').d
 function autosave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); }
 function saveNow() { clearTimeout(saveTimer); return Store.set('project', JSON.stringify(P)).then(ok => { if (!ok && storageOk) { storageOk = false; toast('This browser blocks storage. Use File, Save project to keep your work.'); } }); }
 
-function selectChannel(id) { S.ch = id; paintApp(); piano.sel.clear(); piano.centre(); Rack.render(); Inspector.render(); if ($('pr-ch')) $('pr-ch').value = id; }
+function selectChannel(id) { S.ch = id; paintApp(); piano.sel.clear(); piano.dirty = true; Rack.mark(); Inspector.render(); if ($('pr-ch')) $('pr-ch').value = id; }
 function selectPattern(id) { S.pat = id; piano.sel.clear(); if (Player.playing && S.mode === 'pattern') Player.g.silence(); if (S.mode === 'pattern') Player.start = 0; Rack.page = 0; Bar.render(); Rack.render(); Views.plTools(); piano.centre(); playlist.dirty = true; }
 function setMode(m) {
   if (S.mode === m) return;
@@ -37,7 +37,7 @@ function finishNote(r) {
   if (!r) return;
   const pat = getPat(r.pat); if (!pat || !getCh(r.ch)) return;
   const u = piano.snap === 1 ? 1 : Math.min(piano.snap, BEAT), L = patLen(pat), t = Math.round(Math.max(0, r.t) / u) * u % L, l = Math.min(L - t, Math.max(u === 1 ? 6 : u, Math.round(r.l / u) * u)), a = notesOf(pat, r.ch);
-  pat.notes[r.ch] = a.filter(n => !(n.t === t && n.k === r.k)); pat.notes[r.ch].push({ t, l, k: r.k, v: 0.8 });
+  pat.notes[r.ch] = a.filter(n => !(n.t === t && n.k === r.k)); pat.notes[r.ch].push({ t, l, k: r.k, v: r.v || 0.8 });
   commit(); Rack.render(); piano.dirty = playlist.dirty = true;
 }
 function travel(which) { if (!History[which]()) return; piano.sel.clear(); playlist.sel.clear(); piano.g = playlist.g = null; autosave(); Buffers.loadAll(P).then(() => Inspector.render()); refresh(); }
@@ -45,7 +45,7 @@ function travel(which) { if (!History[which]()) return; piano.sel.clear(); playl
 /* Files */
 let lastBeat = null;   // the project that was open before this one, kept across reloads
 async function openProject(p, msg) {
-  stopAll(); lastBeat = JSON.stringify(P); Store.set('previous', lastBeat); P = p; S.pat = P.patterns[0].id; S.ch = P.channels.length ? P.channels[0].id : 0; S.strip = 1; S.mode = P.clips.length ? 'song' : 'pattern'; Player.start = 0; Library.swap = 0; Library.render();
+  stopAll(); Shelf.open = null; lastBeat = JSON.stringify(P); Store.set('previous', lastBeat); P = p; S.pat = P.patterns[0].id; S.ch = P.channels.length ? P.channels[0].id : 0; S.strip = 1; S.mode = P.clips.length ? 'song' : 'pattern'; Player.start = 0; Library.swap = 0; Library.render();
   piano.sel.clear(); playlist.sel.clear(); playlist.lastFor = {};
   await Buffers.loadAll(P); commit(); refresh(); piano.centre(); if (msg) toast(msg);
   if (P.channels.some(c => c.kind === 'sample' && Buffers.missing.has(c.src))) toast('Some samples in this project are missing');
@@ -57,6 +57,7 @@ async function readProjectFile(f) {
     await openProject(p, p.name + ' opened. Undo returns to the last project.');
   } catch (e) { toast(e instanceof SyntaxError ? 'That file is not a Beat Maker project.' : e.message); }
 }
+const openFile = f => /\.midi?$/i.test(f.name) ? Midi.open(f) : readProjectFile(f);
 async function saveProject() {
   try {
     const samples = {}; for (const c of P.channels) if (c.kind === 'sample' && !samples[c.src]) { const b = await Store.get('sample:' + c.src); if (b) samples[c.src] = b64(b); }
@@ -94,9 +95,11 @@ function exportDialog() {
 }
 const KEYS = [['Space', 'Play or stop'], ['Z to M, Q to P', 'Play the selected channel like a piano'], ['Ctrl + R', 'Record into the pattern'], ['Ctrl + Z', 'Undo'], ['Ctrl + Shift + Z', 'Redo'], ['Ctrl + C, X, V', 'Copy, cut, paste notes or clips'], ['Ctrl + B', 'Repeat the selection after itself'], ['Ctrl + A', 'Select all'], ['Ctrl + Q', 'Quantize notes'], ['Ctrl + S', 'Save the project file'], ['Delete', 'Delete the selection'], ['Arrow keys', 'Move the selection. Shift jumps an octave.'], ['Right-click', 'Delete a step, note or clip'], ['Ctrl + drag', 'Select with a box'], ['Shift + drag', 'Copy while moving'], ['Ctrl + wheel', 'Zoom'], ['Double-click a knob', 'Reset it']];
 function fileMenu() {
-  menu($('menu'), [{ title: 'Start from' }, ...TEMPLATES.map(t => ({ label: t.name, note: t.about, run: () => openProject(t.make(), t.name + ' opened. Undo returns to the last project.') })), '-',
+  const starts = () => menu($('menu'), [{ title: 'Start from' }, ...TEMPLATES.map(t => ({ label: t.name, note: t.about, run: () => openProject(t.make(), t.name + ' opened. Undo returns to the last project.') }))]);
+  menu($('menu'), [{ label: 'New beat', note: 'Starters', run: starts }, { label: 'Surprise me', note: 'Writes a beat', run: () => Surprise.menu() }, { label: 'My beats', note: 'Kept here', run: () => Shelf.show() },
     lastBeat && { label: 'Back to ' + JSON.parse(lastBeat).name, note: 'Last open', run: () => openProject(sanitize(JSON.parse(lastBeat)), 'Your last project is open again') },
-    { label: 'Open project file', run: () => $('f-project').click() }, { label: 'Save project file', note: 'Ctrl+S', run: saveProject }, { label: 'Load sample', run: () => $('f-sample').click() }, { label: 'Export audio', run: exportDialog }, '-',
+    { label: 'Open file', note: 'Project or MIDI', run: () => $('f-project').click() }, { label: 'Save project file', note: 'Ctrl+S', run: saveProject }, { label: 'Load sample', run: () => $('f-sample').click() }, '-',
+    !Files.hosted() && { label: 'Share link', run: () => Share.show() }, { label: 'Export audio', note: 'MP3, WAV', run: exportDialog }, { label: 'Export MIDI', run: () => Midi.save() }, '-', { label: 'Connect MIDI keyboard', run: () => Midi.connect() },
     { label: 'Shortcuts', run: () => { const d = dialog('Shortcuts', [h('dl', { class: 'keys' }, KEYS.flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])), h('p', {}, 'Grand piano: Salamander Grand Piano by Alexander Holm, licensed CC BY 3.0, trimmed and compressed. Guitars: tonejs-instruments by Nicholaus P. Brosowsky, licensed CC BY 3.0, trimmed and compressed.')], [btn('Close', () => d.close(), { class: 'btn main' })]); } }]);
 }
 
@@ -156,14 +159,14 @@ async function start(kept) {
   const taps = []; $('tap').onclick = () => { const n = performance.now(); if (taps.length && n - taps[taps.length - 1] > 2000) taps.length = 0; taps.push(n); if (taps.length > 8) taps.shift(); if (taps.length > 2) { P.bpm = clamp(Math.round(60000 * (taps.length - 1) / (n - taps[0])), 40, 240); $('bpm').value = P.bpm; commit(); } };
   $('patbtn').onclick = () => patternMenu($('patbtn')); $('patadd').onclick = () => { const p = newPattern(P); S.pat = p.id; if (S.mode === 'song' && !Player.playing) S.mode = 'pattern'; commit(); refresh(); };
   $('find').oninput = e => { Library.q = e.target.value; Library.render(); }; $('import').onclick = () => $('f-sample').click();
-  $('f-sample').onchange = e => { const f = [...e.target.files]; e.target.value = ''; Library.import(f); }; $('f-project').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) readProjectFile(f); };
+  $('f-sample').onchange = e => { const f = [...e.target.files]; e.target.value = ''; Library.import(f); }; $('f-project').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
   addEventListener('keydown', onKey);
   addEventListener('keyup', e => { if (e.code === 'Space' && !typing(e) && !$('dlg').open && $('pop').hidden) e.preventDefault(); if (Player.held.has(e.code)) { finishNote(Player.noteOff(e.code)); piano.live.delete(PIANO_KEYS[e.code]); piano.dirty = true; } });
   addEventListener('blur', () => { for (const k of [...Player.held.keys()]) finishNote(Player.noteOff(k)); piano.live.clear(); piano.dirty = true; });
   addEventListener('resize', () => Views.apply()); addEventListener('pagehide', saveNow); document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
   let depth = 0; const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
   addEventListener('dragenter', e => { if (hasFiles(e)) { depth++; document.body.classList.add('drop'); } }); addEventListener('dragleave', e => { if (hasFiles(e) && --depth <= 0) { depth = 0; document.body.classList.remove('drop'); } }); addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
-  addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; document.body.classList.remove('drop'); const f = [...e.dataTransfer.files], j = f.find(x => /\.json$/i.test(x.name)); if (j) readProjectFile(j); else Library.import(f); });
+  addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; document.body.classList.remove('drop'); const f = [...e.dataTransfer.files], j = f.find(x => /\.(json|midi?)$/i.test(x.name)); if (j) openFile(j); else Library.import(f); });
   const sp = $('split'); let sy = null; const setSplit = v => { document.documentElement.style.setProperty('--bot', clamp(v, 22, 74) + '%'); };
   sp.onpointerdown = e => { sy = true; sp.setPointerCapture(e.pointerId); }; sp.onpointermove = e => { if (sy) { const r = $('work').getBoundingClientRect(); setSplit((r.bottom - e.clientY) / r.height * 100); } }; sp.onpointerup = sp.onpointercancel = () => { sy = null; };
   sp.onkeydown = e => { const d = { ArrowUp: 4, ArrowDown: -4 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); setSplit((parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bot')) || 46) + d); } };
@@ -171,6 +174,7 @@ async function start(kept) {
   lastBeat = await Store.get('previous') || null;
   await Buffers.loadAll(P); Inspector.render(); if (first) saveNow();
   if (document.fonts) document.fonts.ready.then(() => { piano.dirty = playlist.dirty = true; });
-  frame();
+  frame(); await Share.check(); addEventListener('hashchange', () => Share.check()); installable();
+  try { if ((await navigator.permissions.query({ name: 'midi' })).state === 'granted') Midi.connect(true); } catch { /* not every browser can ask */ }
 }
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);

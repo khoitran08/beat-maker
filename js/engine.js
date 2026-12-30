@@ -296,7 +296,7 @@ function notesBetween(P, mode, patId, a, b, loopLen) {
 function warp(t, sw) { if (!sw) return t; const b = Math.floor(t / 48) * 48, x = t - b, r = 1 + sw * 0.5; return b + (x < 24 ? x * r : 24 * r + (x - 24) * (2 - r)); }
 
 const Player = {
-  ctx: null, g: null, playing: false, recording: false, metro: false, tick: 0, start: 0, next: 0, segs: [], held: new Map(), worker: null, recNotes: new Map(),
+  ctx: null, g: null, playing: false, recording: false, metro: false, tick: 0, start: 0, next: 0, ahead: 0.16, last: 0, segs: [], held: new Map(), worker: null, recNotes: new Map(),
   init() {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
     this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
@@ -319,7 +319,7 @@ const Player = {
     const [a, b] = this.loop();
     this.tick = countIn ? -BAR : this.start >= a && this.start < b ? this.start : a;
     this.next = Math.max(0.25, this.ctx.currentTime + 0.08); // a new audio engine needs a moment before its first hit is at full level
-    this.segs = []; this.playing = true;
+    this.segs = []; this.playing = true; this.last = this.ctx.currentTime;
     this.pump();
   },
   stop() {
@@ -333,8 +333,11 @@ const Player = {
   pump() {
     if (!this.playing || !this.ctx || this.ctx.state !== 'running' && this.ctx.currentTime > 0) return;
     const now = this.ctx.currentTime;
+    // When the computer is busy, notes are lined up further in advance so that none is late.
+    if (now - this.last > this.ahead * 0.5 && now - this.last < 2) this.ahead = Math.min(0.5, (now - this.last) * 2.2); else this.ahead = Math.max(0.16, this.ahead - 0.0004);
+    this.last = now;
     if (this.next < now) this.next = now + 0.02;
-    while (this.next < now + 0.14) {
+    while (this.next < now + this.ahead) {
       const [a, b] = this.loop();
       if (this.tick >= b) this.tick = a;
       const spt = 60 / P.bpm / BEAT, t0 = this.tick, t1 = t0 < 0 ? Math.min(0, t0 + 6) : Math.min(b, t0 + 6);
@@ -370,11 +373,11 @@ const Player = {
     c.p.sc = 0; c.p.cut = 0;
     this.aud = this.g.trigger(P, c, 60, 0.7, Math.max(0.25, this.ctx.currentTime + 0.01), kind === 'grand' ? 1.2 : 0.5);
   },
-  noteOn(id, c, k) {
+  noteOn(id, c, k, vel = 0.85) {
     this.noteOff(id);
-    const v = this.preview(c, k, 0.85, Infinity);
+    const v = this.preview(c, k, vel, Infinity);
     this.held.set(id, v);
-    if (this.recording && this.playing && S.mode === 'pattern' && this.pos() > -STEP) this.recNotes.set(id, { ch: c.id, pat: curPat().id, t: this.pos(), at: this.ctx.currentTime, k });
+    if (this.recording && this.playing && S.mode === 'pattern' && this.pos() > -STEP) this.recNotes.set(id, { ch: c.id, pat: curPat().id, t: this.pos(), at: this.ctx.currentTime, k, v: +vel.toFixed(2) });
   },
   noteOff(id) {
     const v = this.held.get(id);

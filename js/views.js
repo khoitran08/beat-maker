@@ -18,7 +18,7 @@ const Rack = {
   // How many steps fit side by side: two bars, one bar, or half a bar on a phone.
   fitPer() { const l = $('rack').querySelector('.left'), w = $('rack').clientWidth - (l ? l.offsetWidth : 330) - 18, min = matchMedia('(pointer:coarse)').matches ? 21 : 13; return w >= 32 * min ? 32 : w >= 16 * min ? 16 : 8; },
   fit() {
-    const box = $('rack'); if (!box.clientHeight) return;
+    const box = $('rack'); if (!box.clientHeight) return; if (this.stale) { this.render(); return; }
     if (this.fitPer() !== this.per) { this.render(); return; }
     const n = Math.max(1, P.channels.length), extra = 14 + (box.querySelector('.vels') ? 48 : 0);
     box.style.setProperty('--rh', clamp(Math.floor((box.clientHeight - extra) / n), 20, 40) + 'px');
@@ -34,7 +34,8 @@ const Rack = {
       btn('Clear pattern', () => { pat.notes = {}; commit(); refresh(); })].filter(Boolean));
   },
   render() {
-    const box = $('rack'), pat = curPat(); if (box.clientWidth) this.per = this.fitPer();
+    const box = $('rack'), pat = curPat(); this.stale = !box.clientWidth && this.lampEls.length > 0; if (this.stale) return;   // drawn when it is next on screen
+    if (box.clientWidth) this.per = this.fitPer();
     this.page = clamp(this.page, 0, Math.ceil(pat.bars * 16 / this.per) - 1); this.tools(); this.minis = [];
     const n = Math.min(this.per, pat.bars * 16), off = this.page * this.per, sl = box.scrollLeft, st = box.scrollTop;
     const f = document.activeElement, fk = box.contains(f) && f.dataset.k;
@@ -63,6 +64,12 @@ const Rack = {
     if (!P.channels.length) rows.push(h('p', { style: 'padding:24px;color:var(--dim)' }, 'No channels yet. Add a sound to start.'));
     box.replaceChildren(...rows); this.fit(); box.scrollLeft = sl; box.scrollTop = st; this.lastLamp = -1;
     if (fk) { const e = box.querySelector(`[data-k="${CSS.escape(fk)}"]`); if (e) e.focus({ preventScroll: true }); }
+  },
+  soon() { if (!this.due) this.due = requestAnimationFrame(() => { this.due = 0; this.render(); }); },
+  // Moves the highlight without rebuilding every step.
+  mark() {
+    const rows = $('rack').querySelectorAll('[data-row]'); if (this.velo || this.stale || rows.length !== P.channels.length) { this.render(); return; }
+    rows.forEach(r => r.classList.toggle('sel', +r.dataset.row === S.ch));
   },
   mini(cv, ns, steps, off, col) {
     const w = cv.clientWidth, H = cv.clientHeight, r = devicePixelRatio || 1; if (!w) return; cv.width = w * r; cv.height = H * r;
@@ -98,7 +105,7 @@ const Rack = {
       this.toggle(ch, +s.dataset.i, paint.to);
     });
     addEventListener('pointermove', e => { if (vel) setVel(e); else if (paint) { const s = cell(e); if (s && s.parentNode.dataset.ch == paint.ch && hit(e)) this.toggle(paint.ch, +s.dataset.i, paint.to); } });
-    const end = () => { if (vel || paint) { const p = paint; vel = paint = null; commit(); if (p) { if (p.ch !== S.ch) selectChannel(p.ch); else this.render(); } else this.render(); } };
+    const end = () => { if (vel || paint) { const p = paint; vel = paint = null; commit(); if (p) { if (p.ch !== S.ch) selectChannel(p.ch); else if (this.velo) this.render(); } } };
     addEventListener('pointerup', end); addEventListener('pointercancel', end);
     box.addEventListener('click', e => {
       const s = e.target.closest('.st'); if (mouse) { mouse = false; if (s) return; }
@@ -144,6 +151,7 @@ function channelMenu(at, c) {
 const Inspector = {
   tab: { synth: 'Wave', drum: 'Sound' },
   render() {
+    if (!$('insp').offsetParent && $('insp').firstChild) return;   // Views draws it again when it is shown
     const c = curCh(), box = $('insp'); if (!c) { box.replaceChildren(h('h2', {}, 'No channel selected')); return; }
     const p = c.p, st = box.scrollTop;
     const K = (label, k, fmt, extra = {}) => dial({ label, min: PARAM_RANGE[k][0], max: PARAM_RANGE[k][1], def: soundDef(c.kind, c.src)[k], fmt, get: () => p[k], set: v => { p[k] = v; }, ...extra });
@@ -275,8 +283,8 @@ const Views = {
     const c = curCh();
     $('pr-tools').replaceChildren(h('select', { id: 'pr-ch', 'aria-label': 'Channel', style: 'max-width:150px', onchange: e => { selectChannel(+e.target.value); piano.centre(); } }, opt(P.channels.map(x => [x.id, x.name]), c && c.id)), ...this.tools(piano, [
       h('label', { class: 'field' }, 'Draws', h('select', { onchange: e => { piano.chord = e.target.value; } }, opt(Object.keys(CHORDS).map(k => [k, k]), piano.chord))),
-      h('label', { class: 'field' }, 'Scale', h('select', { 'aria-label': 'Scale root', onchange: e => { piano.key = +e.target.value; piano.dirty = true; } }, opt(NOTE_NAMES.map((n, i) => [i, n]), piano.key)), h('select', { 'aria-label': 'Scale', onchange: e => { piano.scale = e.target.value; piano.dirty = true; } }, opt(Object.keys(SCALES).map(k => [k, k]), piano.scale || 'No scale'))),
-      btn('Quantize', () => piano.quantize(), { title: 'Move notes to the nearest snap line (Ctrl+Q)' }), btn('Velocity', e => { piano.vel = !piano.vel; e.currentTarget.setAttribute('aria-pressed', pressed(piano.vel)); piano.layout(); }, { 'aria-pressed': pressed(piano.vel), title: 'Show or hide how hard each note is hit' }), btn(this.pianoRack ? 'Hide rack' : 'Show rack', () => { this.pianoRack = !this.pianoRack; this.apply(); }, { id: 'pr-rack', title: 'Share the screen with the channel rack and mixer', hidden: this.compact }), btn('Ghosts', e => { piano.ghosts = !piano.ghosts; e.currentTarget.setAttribute('aria-pressed', pressed(piano.ghosts)); piano.dirty = true; }, { 'aria-pressed': pressed(piano.ghosts), title: 'Show notes from the other channels' })]));
+      h('label', { class: 'field' }, 'Scale', h('select', { 'aria-label': 'Scale root', onchange: e => { piano.key = +e.target.value; piano.dirty = true; } }, opt(NOTE_NAMES.map((n, i) => [i, n]), piano.key)), h('select', { 'aria-label': 'Scale', style: 'width:104px', onchange: e => { piano.scale = e.target.value; piano.dirty = true; } }, opt(Object.keys(SCALES).map(k => [k, k]), piano.scale || 'No scale'))),
+      btn('Quantize', () => piano.quantize(), { title: 'Move notes to the nearest snap line (Ctrl+Q)' }), btn('Tools', e => NoteTools.menu(e.currentTarget), { id: 'pr-tool', 'aria-haspopup': 'menu', title: 'Chop, strum, arpeggio, humanize and more' }), btn('Velocity', e => { piano.vel = !piano.vel; e.currentTarget.setAttribute('aria-pressed', pressed(piano.vel)); piano.layout(); }, { 'aria-pressed': pressed(piano.vel), title: 'Show or hide how hard each note is hit' }), btn(this.pianoRack ? 'Hide rack' : 'Show rack', () => { this.pianoRack = !this.pianoRack; this.apply(); }, { id: 'pr-rack', title: 'Share the screen with the channel rack and mixer', hidden: this.compact }), btn('Ghosts', e => { piano.ghosts = !piano.ghosts; e.currentTarget.setAttribute('aria-pressed', pressed(piano.ghosts)); piano.dirty = true; }, { 'aria-pressed': pressed(piano.ghosts), title: 'Show notes from the other channels' })]));
     this.plTools();
   },
   plTools() {

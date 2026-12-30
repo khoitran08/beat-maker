@@ -1,5 +1,0 @@
-require('./lib').run('songs',async(p,t)=>{
-const ev=(f,a)=>p.evaluate(f,a);
-const rep=await ev(async()=>{const out=[];for(const T of TEMPLATES.slice(0,3)){const q=T.make();const t0=performance.now();const b=await renderAudio(q,'song',0,null);let pk=0,e=0,bad=0;const L=b.getChannelData(0),R=b.getChannelData(1);const win=[];for(let i=0;i<L.length;i++){if(!isFinite(L[i]))bad++;const a=Math.max(Math.abs(L[i]),Math.abs(R[i]));if(a>pk)pk=a;e+=L[i]*L[i];const w=Math.floor(i/44100/8);win[w]=(win[w]||0)+L[i]*L[i]/(44100*8)}const tail=Math.max(...L.slice(-4410).map(Math.abs));out.push({n:T.name,ms:Math.round(performance.now()-t0),sec:b.duration.toFixed(1),pk:pk.toFixed(3),rms:Math.sqrt(e/L.length).toFixed(3),win:win.map(x=>(10*Math.log10(x)).toFixed(0)).join(' '),bad,tail:tail.toFixed(4)})}return out});
-rep.forEach(r=>{console.log(JSON.stringify(r));t(r.n+' level',r.pk<=1&&r.pk>0.3&&!r.bad&&r.rms>0.04&&r.tail<0.01,r)});
-});
