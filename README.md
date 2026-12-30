@@ -17,3 +17,5 @@ beats/ holds Night creature as an MP3 and as a project file. Open the project fi
 
 ## Tests
 tests/ holds Playwright checks that expect the app at http://localhost:8123. `node tests/ui.js` covers the main controls and `node tests/full.js` covers the 88-key piano roll. tests/lib.js, fit.js and others load Playwright from `/opt/node-tools/node_modules/playwright`, so change that path to match your machine.
+
+See CREDITS.md for the authors and licences of the recordings and the MP3 encoder.
