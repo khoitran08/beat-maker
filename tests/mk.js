@@ -1,0 +1,4 @@
+require('./lib').run('mk',async(p,t)=>{await p.click('#menu');await p.locator('#pop button',{hasText:'New beat'}).click();await p.locator('#pop button',{hasText:'Night creature'}).click();await p.waitForFunction(()=>Banks.ready.piano&&Banks.ready['guitar-nylon'],{timeout:20000});
+await p.click('#menu');await p.locator('#pop button',{hasText:'Export audio'}).click();await p.click('#doexport');await p.waitForSelector('#savefile',{timeout:60000});let [d]=await Promise.all([p.waitForEvent('download'),p.click('#savefile')]);await d.saveAs('/mnt/project-files/beats/Night creature.mp3');
+[d]=await Promise.all([p.waitForEvent('download'),p.keyboard.press('Control+s')]);await d.saveAs('/mnt/project-files/beats/Night creature.json');
+await p.setInputFiles('#f-project','/mnt/project-files/beats/Night creature.json');await p.waitForTimeout(400);t('reopens',await p.evaluate(()=>P.name==='Night creature'&&P.clips.length===15))})

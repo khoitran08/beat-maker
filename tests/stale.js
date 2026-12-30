@@ -1,0 +1,4 @@
+require('./lib.js').run('stale',async(p,t)=>{const ev=(f,a)=>p.evaluate(f,a);await ev(()=>openProject(TEMPLATES[5].make()));await ev(()=>{Views.pianoRack=false;Views.show('piano')});await p.waitForTimeout(200);
+await ev(()=>{const c=curCh();piano.items().push({t:0,l:50,k:70,v:.8});commit();piano.edited();selectChannel(P.channels[2].id)});await p.waitForTimeout(150);await p.click('#pr-rack');await p.waitForTimeout(250);
+t('rack caught up',await p.locator('#rack canvas.mini').count()===1);t('right row lit',await p.locator('#rack .row.sel').getAttribute('data-row')==await ev(()=>S.ch));t('inspector right',await ev(()=>$('insp').querySelector('h2').textContent===curCh().name));
+await p.locator('#rack .nm').nth(1).click();t('click selects',await ev(()=>S.ch===P.channels[1].id)&&await p.locator('#rack .row.sel').count()===1);await p.screenshot({path:'st.png'})});

@@ -1,7 +1,7 @@
 require('./lib').run('ui',async(p,t)=>{
 const ev=(f,a)=>p.evaluate(f,a);
 // open empty rack
-await p.click('#menu');await p.click('#pop button:has-text("Empty rack")');await p.waitForTimeout(200);
+await p.click('#menu');await p.locator('#pop button',{hasText:'New beat'}).click();await p.click('#pop button:has-text("Empty rack")');await p.waitForTimeout(200);
 t('empty',await ev(()=>P.channels.length===4&&S.mode==='pattern'&&P.clips.length===0));
 const st=(r,i)=>p.locator('#rack .row[data-row]').nth(r).locator('.st').nth(i);
 await st(0,0).click();await st(0,4).click();t('steps on',await ev(()=>P.patterns[0].notes[P.channels[0].id].length===2));
