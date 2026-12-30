@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beat Maker</title>
+<meta name="claude:search" content="A beat maker that runs in the browser: a music studio with a step sequencer channel rack, piano roll, playlist and mixer, in the style of FL Studio and other DAWs. Program drums, play grand piano, guitar and synths from the keyboard, arrange a song, add effects, load your own samples and export WAV or MP3. Dark charcoal panels whose accent colour follows the selected channel.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="mobnav" aria-label="Views"></nav>
+<header id="bar">
+  <button id="navopen" class="btn" aria-expanded="false" aria-controls="mobnav" title="Show the navigation bar"><span></span><svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button>
+  <div class="grp"><button id="menu" class="btn" aria-haspopup="menu">File</button><button id="undo" class="btn ico" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 20 20"><path d="M7 4 3 8l4 4M3 8h9a5 5 0 0 1 0 10H8"/></svg></button><button id="redo" class="btn ico" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 20 20"><path d="m13 4 4 4-4 4M17 8H8a5 5 0 0 0 0 10h4"/></svg></button></div>
+  <h1><button id="pname" title="Rename project"></button></h1>
+  <div class="grp transport">
+    <button id="play" class="btn ico big" aria-label="Play" title="Play or stop (Space)"><svg viewBox="0 0 20 20" class="fill"><path class="i-play" d="M5 3v14l12-7z"/><path class="i-stop" d="M4 4h12v12H4z"/></svg></button>
+    <button id="rec" class="btn ico" aria-label="Record" aria-pressed="false" title="Record what you play on the keyboard (Ctrl+R)"><svg viewBox="0 0 20 20" class="fill"><circle cx="10" cy="10" r="6"/></svg></button>
+    <button id="metro" class="btn ico" aria-label="Metronome" aria-pressed="false" title="Metronome"><svg viewBox="0 0 20 20"><path d="M7 3h6l3 14H4zM10 13l5-9"/></svg></button>
+    <div class="seg" role="group" aria-label="What plays"><button id="m-pattern">Pattern</button><button id="m-song">Song</button></div>
+  </div>
+  <output id="pos" title="Bar : beat : step">1:1:1</output>
+  <div class="grp"><label class="field">BPM <input id="bpm" type="number" min="40" max="240" step="1" inputmode="decimal"></label><button id="tap" class="btn" title="Tap in time to set the tempo">Tap</button><span id="k-swing"></span><span id="k-master"></span></div>
+  <canvas id="scope" aria-hidden="true"></canvas>
+  <div class="grp"><button id="patbtn" class="btn pat" aria-haspopup="menu" title="Choose a pattern"></button><button id="patadd" class="btn ico" aria-label="New pattern" title="New pattern"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg></button></div>
+  <span class="host"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></span>
+</header>
+<main>
+  <section id="v-browser" aria-label="Sounds"><div class="tools"><input id="find" type="search" placeholder="Search sounds" aria-label="Search sounds"><button id="import" class="btn">Load sample</button></div><p id="swapnote" hidden></p><div id="lib"></div></section>
+  <div id="work">
+    <div class="pane" id="top"><nav class="tabs" data-pane="top"></nav><section id="v-playlist" aria-label="Playlist"><div class="tools" id="pl-tools"></div><div class="grid" id="pl"></div></section><section id="v-piano" aria-label="Piano roll"><div class="tools" id="pr-tools"></div><div class="grid" id="pr"></div></section></div>
+    <div id="split" role="separator" aria-orientation="horizontal" aria-label="Resize panels" tabindex="0"></div>
+    <div class="pane" id="bot"><nav class="tabs" data-pane="bot"></nav><section id="v-rack" aria-label="Channel rack"><div class="rackwrap"><div class="tools" id="rk-tools"></div><div id="rack"></div></div><aside id="insp" aria-label="Channel sound"></aside></section><section id="v-mixer" aria-label="Mixer"><div id="strips"></div><aside id="fx" aria-label="Effects"></aside></section></div>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="pop" role="menu" hidden></div>
+<dialog id="dlg"></dialog>
+<input id="f-project" type="file" accept=".json,application/json" hidden>
+<input id="f-sample" type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aif,.aiff" multiple hidden>
+<script src="js/sounds.js"></script>
+<script src="js/project.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/export.js"></script>
+<script src="js/widgets.js"></script>
+<script src="js/grid.js"></script>
+<script src="js/views.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

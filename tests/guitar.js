@@ -1,0 +1,10 @@
+require('./lib').run('guitar',async(p,t)=>{const ev=(f,a)=>p.evaluate(f,a);
+await p.fill('#find','guitar');t('listed',await p.locator('#lib .snd').count()===6);await p.locator('#lib .snd',{hasText:'Nylon guitar'}).locator('button').first().click();await p.waitForFunction(()=>Banks.ready['guitar-nylon']&&Player.aud,{timeout:15000});t('preview',true);
+for(const n of['Acoustic guitar','Distorted guitar'])await p.locator('#lib .snd',{hasText:n}).getByText('Add').click();await p.waitForFunction(()=>Banks.ready['guitar-acoustic']&&Banks.ready['guitar-electric'],{timeout:15000});await p.waitForTimeout(200);await p.screenshot({path:'gt.png'});
+t('piano not loaded',await ev(()=>!Banks.ready.piano));
+await p.waitForTimeout(500);await p.reload();await p.waitForFunction(()=>typeof Banks!=='undefined'&&Banks.ready['guitar-acoustic'],{timeout:15000});t('reload',await ev(()=>P.channels.filter(c=>c.kind==='grand').length===2));
+const r=await ev(async()=>{const go=async(src,k,v=.8,l=96)=>{const q=blankProject();const c=newChannel(q,'grand',src,{ins:1});const pt=newPattern(q,'x',2);pt.notes[c.id]=[{t:0,l,k,v}];return(await renderAudio(q,'pattern',pt.id,null)).getChannelData(0)};const o={p:[],lv:[]};
+for(const src of['gacoustic','gnylon','gelectric'])for(const k of[41,53,62,68,78]){const d=(await go(src,k,.8,192)).slice(3000,3000+32768),f0=440*2**((k-69)/12);let best=0,bc=0;for(let c=-90;c<=90;c+=5){let m=0;for(const h of[1,2]){const f=h*f0*2**(c/1200);let re=0,im=0;for(let i=0;i<d.length;i+=2){const w=.5-.5*Math.cos(6.283185*i/d.length),a=6.283185307*f*i/44100;re+=w*d[i]*Math.cos(a);im+=w*d[i]*Math.sin(a)}m+=re*re+im*im}if(m>best){best=m;bc=c}}o.p.push([src,k,bc])}
+for(const g of GRANDS.filter(g=>g.cat==='Guitar')){const d=await go(g.id,60,.8,192);let pk=0,e=0,on=0;while(Math.abs(d[on])<.02)on++;for(let i=0;i<44100;i++){pk=Math.max(pk,Math.abs(d[i]));e+=d[i]*d[i]}o.lv.push([g.name,pk.toFixed(2),(10*Math.log10(e/44100)).toFixed(0),(on/44.1).toFixed(0)+'ms'])}return o});
+console.log(JSON.stringify(r));t('tuning',r.p.every(x=>Math.abs(x[2])<=15),r.p);t('levels',r.lv.every(x=>+x[1]>.12&&parseInt(x[3])<20),r.lv);
+});

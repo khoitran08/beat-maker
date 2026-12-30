@@ -1,0 +1,7 @@
+const {chromium}=require('/opt/node-tools/node_modules/playwright');
+(async()=>{const b=await chromium.launch({args:['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests']});const p=await b.newPage({viewport:{width:1200,height:800}});p.on('pageerror',e=>console.log('PAGEERR',e.message));p.on('console',m=>m.type()=='error'&&console.log('ERR',m.text()));
+await p.route('**/host.html',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0"><iframe allow="autoplay" sandbox="allow-scripts" src="/index.html" style="width:1200px;height:800px;border:0"></iframe>'}));
+await p.route('**/index.html',async r=>{const x=await r.fetch();r.fulfill({response:x,headers:{...x.headers(),'content-security-policy':"default-src 'none';script-src 'self' 'unsafe-inline' blob: http://localhost:8123;style-src 'self' 'unsafe-inline' http://localhost:8123 https://fonts.googleapis.com;font-src https://fonts.gstatic.com;worker-src blob:;img-src data: blob:;connect-src 'self'"}})});
+await p.goto('http://localhost:8123/host.html');await p.waitForTimeout(900);const f=p.frames()[1];await f.click('#play');await p.waitForTimeout(1500);
+console.log(await f.evaluate(()=>[Player.ctx.state,$('pos').textContent,!!Player.worker,Player.g.voices.size]));
+await f.click('#play');await f.click('#menu');await f.locator('#pop button',{hasText:'Export audio'}).click();await f.check('input[value=pattern]');await f.click('#doexport');await f.waitForSelector('#savefile',{timeout:30000});console.log(await f.locator('#dlg').textContent());await b.close()})()

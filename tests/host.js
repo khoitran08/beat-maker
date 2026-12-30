@@ -1,0 +1,10 @@
+const fs=require('fs');const init=()=>{window.saved=[];window.claude={use:async n=>n==='downloads'?{save:async o=>{if(window.decline){throw{code:'declined'}}saved.push([o.filename,o.data.size||o.data.length]);window.lastData=o.data;return{status:'saved'}}}:null};Object.defineProperty(window,'indexedDB',{get(){throw new Error('blocked')}})};
+require('./lib').run('hosted',async(p,t)=>{const ev=(f,a)=>p.evaluate(f,a);
+await ev(()=>{newPattern(P);commit()});await p.waitForTimeout(600);t('storage note',(await p.locator('#toast').textContent()).includes('blocks storage'),await p.locator('#toast').textContent());
+const exp=async(f)=>{await p.click('#menu');await p.locator('#pop button',{hasText:'Export audio'}).click();await p.check('input[value=pattern]');await p.check(`input[value=${f}]`);await p.click('#doexport');await p.waitForSelector('#savefile',{timeout:40000});await p.click('#savefile');await p.waitForTimeout(150)};
+await exp('wav');let s=await ev(()=>saved);t('wav zipped',s[0][0]==='Night bus Drums.zip'&&s[0][1]>5e5,s);
+fs.writeFileSync('h.zip',Buffer.from(await ev(async()=>[...new Uint8Array(await lastData.arrayBuffer())])));
+await ev(()=>{decline=true});await exp('wav');t('declined',(await p.locator('#dlg').textContent()).includes('Not saved'));await ev(()=>{decline=false});await p.click('#savefile');await p.waitForTimeout(100);t('retry',(await ev(()=>saved.length))===2&&!await p.locator('#dlg').isVisible());
+await p.keyboard.press('Control+s');await p.waitForTimeout(100);t('json',(await ev(()=>saved[2][0]))==='Night bus.json');
+await p.route('**/lame.min.js',r=>r.abort());await p.click('#menu');await p.locator('#pop button',{hasText:'Export audio'}).click();await p.check('input[value=pattern]');await p.click('#doexport');await p.waitForSelector('#dlg h2:text("Export stopped")',{timeout:20000});t('mp3 offline msg',(await p.locator('#dlg').textContent()).includes('could not be downloaded'));
+},{init}).then(()=>{});
