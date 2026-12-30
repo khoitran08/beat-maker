@@ -1,4 +1,6 @@
 # Beat Maker
+Play it here: https://khoitran08.github.io/beat-maker/
+
 Browser beat maker: channel rack, piano roll, playlist, mixer. No build step. Open index.html, or serve the folder.
 - js/sounds.js: drum synthesis and synth presets
 - js/project.js: project format, loading checks, undo, starter songs
