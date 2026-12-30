@@ -52,9 +52,9 @@ class Grid {
   }
   onEdge(n, x) { const w = n.l * this.px; return x > this.X(n.t + n.l) - Math.min(9, Math.max(3, w * 0.35)); }
   down(e) {
-    if (this.g) return;
+    if (this.g) { if (e.pointerType !== 'mouse') return; this.up(e); }   // the last release was never reported
     const { x, y } = this.loc(e);
-    this.cv.focus({ preventScroll: true }); this.cv.setPointerCapture(e.pointerId);
+    this.cv.focus({ preventScroll: true }); if (e.button !== 2) this.cv.setPointerCapture(e.pointerId);   // Safari can lose the release of a right click
     if (e.button === 1 || (this.tool === 'hand' && e.pointerType === 'mouse')) { e.preventDefault(); this.g = { k: 'pan', x: e.clientX, y: e.clientY, l: this.root.scrollLeft, t: this.root.scrollTop }; return; }
     if (this.tool === 'hand' && y > this.HY && x > this.HX) return;
     if (x < this.HX) { if (y > this.HY && y < this.h - this.foot) this.header(e, x, y); return; }
@@ -80,6 +80,7 @@ class Grid {
   }
   drag(k, n, x, y) { this.g = { k, n, t0: this.tickAt(x), r0: this.rowAt(y), y0: y, s0: this.root.scrollTop, o: [...this.sel].map(q => ({ q, t: q.t, l: q.l, r: this.rowOf(q), o: q.o || 0 })), dr: 0, end: n.t + n.l }; }
   moveEv(e) {
+    if (this.g && e.pointerType === 'mouse' && !e.buttons) this.up(e);
     const { x, y } = this.loc(e), g = this.g; this.hover(x, y);
     if (!g) { const n = x > this.HX && y > this.HY && y < this.h - this.foot ? this.at(x, y) : null; this.cv.style.cursor = this.tool === 'hand' ? 'grab' : x < this.HX ? 'pointer' : y > this.h - this.foot && this.foot ? 'ns-resize' : n && this.tool !== 'erase' && this.tool !== 'slice' ? (this.onEdge(n, x) ? 'ew-resize' : 'move') : this.tool === 'select' ? 'crosshair' : 'default'; return; }
     if (g.k === 'pan') { this.root.scrollLeft = g.l - (e.clientX - g.x); this.root.scrollTop = g.t - (e.clientY - g.y); return; }

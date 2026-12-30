@@ -1,5 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
+// Macs use the Command key. Quantize stays on Control there, because Command+Q closes the browser.
+const MAC = /Mac|iP(hone|ad|od)/.test(navigator.platform || '');
+const keyText = s => MAC && typeof s === 'string' ? s.replace(/Ctrl ?\+ ?(Shift ?\+ ?)?(?! ?Q)/g, (m, sh) => sh ? '⇧⌘' : '⌘') : s;
 // h('div', {class, onclick, ...}, children): text always goes in as text, never as markup.
 function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -10,7 +13,7 @@ function h(tag, props = {}, ...kids) {
     else if (k === 'class') e.className = v;
     else if (k === 'c') e.style.setProperty('--c', v);
     else if (k === 'value') e.value = v;
-    else e.setAttribute(k, v === true ? '' : v);
+    else e.setAttribute(k, v === true ? '' : k === 'title' ? keyText(v) : v);
   }
   e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false));
   return e;
@@ -58,7 +61,7 @@ function dial(o) {
 function menu(at, items) {
   const pop = $('pop'), back = document.activeElement;
   pop.replaceChildren(...items.filter(Boolean).map(i => i === '-' ? h('hr') : i.title ? h('p', {}, i.title) :
-    h('button', { role: 'menuitem', onclick: () => { close(); i.run(); } }, h('span', { class: 'g' }, i.color ? h('i', { c: i.color }) : null, i.label), i.note ? h('small', {}, i.note) : null)));
+    h('button', { role: 'menuitem', onclick: () => { close(); i.run(); } }, h('span', { class: 'g' }, i.color ? h('i', { c: i.color }) : null, i.label), i.note ? h('small', {}, keyText(i.note)) : null)));
   pop.hidden = false;
   const r = at instanceof Element ? at.getBoundingClientRect() : { left: at.clientX, bottom: at.clientY, top: at.clientY };
   const w = pop.offsetWidth, hh = pop.offsetHeight;

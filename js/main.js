@@ -100,7 +100,7 @@ function fileMenu() {
     lastBeat && { label: 'Back to ' + JSON.parse(lastBeat).name, note: 'Last open', run: () => openProject(sanitize(JSON.parse(lastBeat)), 'Your last project is open again') },
     { label: 'Open file', note: 'Project or MIDI', run: () => $('f-project').click() }, { label: 'Save project file', note: 'Ctrl+S', run: saveProject }, { label: 'Load sample', run: () => $('f-sample').click() }, '-',
     !Files.hosted() && { label: 'Share link', run: () => Share.show() }, { label: 'Export audio', note: 'MP3, WAV', run: exportDialog }, { label: 'Export MIDI', run: () => Midi.save() }, '-', { label: 'Connect MIDI keyboard', run: () => Midi.connect() },
-    { label: 'Shortcuts', run: () => { const d = dialog('Shortcuts', [h('dl', { class: 'keys' }, KEYS.flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])), h('p', {}, 'Grand piano: Salamander Grand Piano by Alexander Holm, licensed CC BY 3.0, trimmed and compressed. Guitars: tonejs-instruments by Nicholaus P. Brosowsky, licensed CC BY 3.0, trimmed and compressed.')], [btn('Close', () => d.close(), { class: 'btn main' })]); } }]);
+    { label: 'Shortcuts', run: () => { const d = dialog('Shortcuts', [h('dl', { class: 'keys' }, KEYS.flatMap(([a, b]) => [h('dt', {}, keyText(a)), h('dd', {}, b)])), h('p', {}, 'Grand piano: Salamander Grand Piano by Alexander Holm, licensed CC BY 3.0, trimmed and compressed. Guitars: tonejs-instruments by Nicholaus P. Brosowsky, licensed CC BY 3.0, trimmed and compressed.')], [btn('Close', () => d.close(), { class: 'btn main' })]); } }]);
 }
 
 /* Keyboard */
@@ -160,6 +160,7 @@ async function start(kept) {
   $('patbtn').onclick = () => patternMenu($('patbtn')); $('patadd').onclick = () => { const p = newPattern(P); S.pat = p.id; if (S.mode === 'song' && !Player.playing) S.mode = 'pattern'; commit(); refresh(); };
   $('find').oninput = e => { Library.q = e.target.value; Library.render(); }; $('import').onclick = () => $('f-sample').click();
   $('f-sample').onchange = e => { const f = [...e.target.files]; e.target.value = ''; Library.import(f); }; $('f-project').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
+  if (MAC) document.querySelectorAll('#bar [title]').forEach(e => { e.title = keyText(e.title); });
   addEventListener('keydown', onKey);
   addEventListener('keyup', e => { if (e.code === 'Space' && !typing(e) && !$('dlg').open && $('pop').hidden) e.preventDefault(); if (Player.held.has(e.code)) { finishNote(Player.noteOff(e.code)); piano.live.delete(PIANO_KEYS[e.code]); piano.dirty = true; } });
   addEventListener('blur', () => { for (const k of [...Player.held.keys()]) finishNote(Player.noteOff(k)); piano.live.clear(); piano.dirty = true; });

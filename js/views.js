@@ -104,7 +104,7 @@ const Rack = {
       e.preventDefault(); mouse = true; paint = { ch, to: e.button === 2 ? false : !s.classList.contains('on') };
       this.toggle(ch, +s.dataset.i, paint.to);
     });
-    addEventListener('pointermove', e => { if (vel) setVel(e); else if (paint) { const s = cell(e); if (s && s.parentNode.dataset.ch == paint.ch && hit(e)) this.toggle(paint.ch, +s.dataset.i, paint.to); } });
+    addEventListener('pointermove', e => { if ((vel || paint) && e.pointerType === 'mouse' && !e.buttons) end(); if (vel) setVel(e); else if (paint) { const s = cell(e); if (s && s.parentNode.dataset.ch == paint.ch && hit(e)) this.toggle(paint.ch, +s.dataset.i, paint.to); } });
     const end = () => { if (vel || paint) { const p = paint; vel = paint = null; commit(); if (p) { if (p.ch !== S.ch) selectChannel(p.ch); else if (this.velo) this.render(); } } };
     addEventListener('pointerup', end); addEventListener('pointercancel', end);
     box.addEventListener('click', e => {

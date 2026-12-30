@@ -93,7 +93,13 @@ const Surprise = {
     { 1: { dly: 0.24, rev: 0.32 }, 2: { rev: 0.3, duck: name === 'House' ? 0.5 : 0.25 }, 4: { rev: 0.1 }, 6: { duck: 0.35 } });
     return { p, about: `${name}, ${p.bpm} BPM, ${NOTE_NAMES[tonic % 12]} minor`, tonic };
   },
-  go(style) { const b = this.make(style); return openProject(b.p, `${b.p.name}: ${b.about}`); },
+  async go(style) {
+    const b = this.make(style); Player.init(); await openProject(b.p);
+    try { await Banks.loadAll(b.p); } catch { /* the rest still plays */ }
+    if (P !== b.p) return;
+    if (!Player.playing) togglePlay();   // hear it straight away
+    toast(`${b.p.name}: ${b.about}`);
+  },
   menu() { menu($('menu'), [{ title: 'Write me a beat' }, { label: 'Any style', run: () => this.go() }, '-', ...Object.keys(this.STYLES).map(s => ({ label: s, run: () => this.go(s) }))]); },
 };
 
